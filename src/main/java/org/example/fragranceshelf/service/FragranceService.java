@@ -1,15 +1,20 @@
 package org.example.fragranceshelf.service;
 
 import org.example.fragranceshelf.model.Fragrance;
+import org.example.fragranceshelf.util.CsvFragranceLoader;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class FragranceService {
     private final List<Fragrance> fragrances = new ArrayList<>();
+    private final List<Fragrance> catalog;
 
     public FragranceService() {
         loadSampleData();
+        // Загружаем всю базу из CSV (путь от корня resources)
+        this.catalog = CsvFragranceLoader.loadCatalog("/data/fra_cleaned.csv");
+        System.out.println("Загружено ароматов из каталога: " + catalog.size());
     }
 
     private void loadSampleData() {
@@ -46,7 +51,7 @@ public class FragranceService {
                 List.of("Иланг-иланг"),
                 List.of("Сандал", "Мускус"),
                 List.of("Морской", "Свежий", "Древесный"),
-                "Весна / Лето", false, 0.0 // вишлист!
+                "Весна / Лето", false, 0.0
         ));
     }
 
@@ -60,5 +65,25 @@ public class FragranceService {
 
     public void addFragrance(Fragrance fragrance) {
         fragrances.add(fragrance);
+    }
+
+    public List<Fragrance> getCatalog() {
+        return catalog;
+    }
+
+    public List<Fragrance> searchCatalog(String query, int limit) {
+        if (query == null || query.isBlank()) {
+            return catalog.stream().limit(limit).toList();
+        }
+        String q = query.toLowerCase().trim();
+        return catalog.stream()
+                .filter(f -> f.getName().toLowerCase().contains(q)
+                        || f.getBrand().toLowerCase().contains(q)
+                        || f.getAccords().stream().anyMatch(a -> a.toLowerCase().contains(q))
+                        || f.getTopNotes().stream().anyMatch(n -> n.toLowerCase().contains(q))
+                        || f.getMiddleNotes().stream().anyMatch(n -> n.toLowerCase().contains(q))
+                        || f.getBaseNotes().stream().anyMatch(n -> n.toLowerCase().contains(q)))
+                .limit(limit)
+                .toList();
     }
 }
