@@ -5,6 +5,9 @@ import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.scene.Scene;
 import org.example.fragranceshelf.model.Fragrance;
 import org.example.fragranceshelf.service.FragranceService;
 
@@ -28,7 +31,6 @@ public class ShelfController {
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: #121212;");
 
-        // Заголовок и кнопка ручного добавления
         Label title = new Label("FragranceShelf");
         title.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 22px; -fx-font-weight: bold;");
 
@@ -49,7 +51,6 @@ public class ShelfController {
         HBox topRow = new HBox(12, title, spacer, addBtn);
         topRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Вкладки
         HBox tabs = new HBox(10, ownedBtn, wishlistBtn, catalogBtn);
         tabs.setAlignment(Pos.CENTER_LEFT);
 
@@ -57,7 +58,6 @@ public class ShelfController {
         wishlistBtn.setOnAction(e -> switchTab(Tab.WISHLIST));
         catalogBtn.setOnAction(e -> switchTab(Tab.CATALOG));
 
-        // Панель поиска (видна только на вкладке Каталог)
         searchField.setPromptText("Поиск по бренду, названию, ноте или аккорду (например: Dior, vanilla, vetiver)...");
         searchField.setPrefWidth(460);
         searchField.setStyle(
@@ -86,7 +86,6 @@ public class ShelfController {
         header.setPadding(new Insets(20, 24, 16, 24));
         header.setStyle("-fx-background-color: #1A1A1A; -fx-border-color: #2A2A2A; -fx-border-width: 0 0 1 0;");
 
-        // Полка с карточками
         cardsPane.setPadding(new Insets(24));
         cardsPane.setStyle("-fx-background-color: #121212;");
 
@@ -141,12 +140,24 @@ public class ShelfController {
         VBox card = new VBox(8);
         card.setPrefWidth(220);
         card.setPadding(new Insets(16));
-        card.setStyle(
+
+        String baseStyle =
                 "-fx-background-color: #1E1E1E;" +
                         "-fx-background-radius: 12;" +
                         "-fx-border-color: #2E2E2E;" +
-                        "-fx-border-radius: 12;"
-        );
+                        "-fx-border-radius: 12;" +
+                        "-fx-cursor: hand;";
+        String hoverStyle =
+                "-fx-background-color: #252525;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-border-color: #E0A96D;" +
+                        "-fx-border-radius: 12;" +
+                        "-fx-cursor: hand;";
+
+        card.setStyle(baseStyle);
+        card.setOnMouseEntered(e -> card.setStyle(hoverStyle));
+        card.setOnMouseExited(e -> card.setStyle(baseStyle));
+        card.setOnMouseClicked(e -> showDetailsDialog(f, isCatalogView));
 
         Label brand = new Label(f.getBrand().toUpperCase());
         brand.setStyle("-fx-text-fill: #E0A96D; -fx-font-size: 11px; -fx-font-weight: bold;");
@@ -170,11 +181,11 @@ public class ShelfController {
             card.getChildren().add(rating);
         }
 
-        // Кнопки быстрого добавления для карточек из каталога
         if (isCatalogView) {
             Button toShelfBtn = new Button("+ На полку");
             toShelfBtn.setStyle("-fx-background-color: #E0A96D; -fx-text-fill: #121212; -fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 5 10; -fx-cursor: hand;");
             toShelfBtn.setOnAction(e -> {
+                e.consume();
                 service.addFragrance(copyWithStatus(f, true));
                 toShelfBtn.setText("Добавлено ✓");
                 toShelfBtn.setDisable(true);
@@ -183,6 +194,7 @@ public class ShelfController {
             Button toWishBtn = new Button("В вишлист");
             toWishBtn.setStyle("-fx-background-color: #2A2A2A; -fx-text-fill: #CCCCCC; -fx-font-size: 11px; -fx-background-radius: 6; -fx-padding: 5 10; -fx-cursor: hand;");
             toWishBtn.setOnAction(e -> {
+                e.consume();
                 service.addFragrance(copyWithStatus(f, false));
                 toWishBtn.setText("В вишлисте ✓");
                 toWishBtn.setDisable(true);
@@ -194,6 +206,102 @@ public class ShelfController {
         }
 
         return card;
+    }
+
+    private void showDetailsDialog(Fragrance f, boolean isCatalogView) {
+        Stage stage = new Stage();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.setTitle(f.getBrand() + " — " + f.getName());
+
+        VBox content = new VBox(14);
+        content.setPadding(new Insets(24));
+        content.setStyle("-fx-background-color: #1A1A1A;");
+
+        Label brand = new Label(f.getBrand().toUpperCase());
+        brand.setStyle("-fx-text-fill: #E0A96D; -fx-font-size: 12px; -fx-font-weight: bold;");
+
+        Label name = new Label(f.getName());
+        name.setWrapText(true);
+        name.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 22px; -fx-font-weight: bold;");
+
+        Label meta = new Label(f.getConcentration() + " • " + f.getSeason() +
+                (f.getRating() > 0 ? " • ★ " + f.getRating() : ""));
+        meta.setStyle("-fx-text-fill: #BBBBBB; -fx-font-size: 13px;");
+
+        VBox pyramid = new VBox(8,
+                createNoteRow("Верхние ноты:", f.getTopNotes()),
+                createNoteRow("Ноты сердца:", f.getMiddleNotes()),
+                createNoteRow("Базовые ноты:", f.getBaseNotes()),
+                createNoteRow("Аккорды:", f.getAccords())
+        );
+        pyramid.setPadding(new Insets(14));
+        pyramid.setStyle("-fx-background-color: #242424; -fx-background-radius: 10;");
+
+        HBox buttons = new HBox(10);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
+
+        if (isCatalogView) {
+            Button toShelfBtn = new Button("+ На полку");
+            toShelfBtn.setStyle("-fx-background-color: #E0A96D; -fx-text-fill: #121212; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;");
+            toShelfBtn.setOnAction(e -> {
+                service.addFragrance(copyWithStatus(f, true));
+                stage.close();
+                switchTab(Tab.OWNED);
+            });
+
+            Button toWishBtn = new Button("В вишлист");
+            toWishBtn.setStyle("-fx-background-color: #2E2E2E; -fx-text-fill: #FFFFFF; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;");
+            toWishBtn.setOnAction(e -> {
+                service.addFragrance(copyWithStatus(f, false));
+                stage.close();
+                switchTab(Tab.WISHLIST);
+            });
+
+            buttons.getChildren().addAll(toWishBtn, toShelfBtn);
+        } else {
+            if (!f.isOwned()) {
+                Button moveBtn = new Button("Перенести на полку");
+                moveBtn.setStyle("-fx-background-color: #E0A96D; -fx-text-fill: #121212; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;");
+                moveBtn.setOnAction(e -> {
+                    service.moveToShelf(f);
+                    stage.close();
+                    switchTab(Tab.OWNED);
+                });
+                buttons.getChildren().add(moveBtn);
+            }
+
+            Button deleteBtn = new Button("Удалить");
+            deleteBtn.setStyle("-fx-background-color: #3A1F1F; -fx-text-fill: #FF7B7B; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;");
+            deleteBtn.setOnAction(e -> {
+                service.removeFragrance(f);
+                stage.close();
+                switchTab(currentTab);
+            });
+            buttons.getChildren().add(deleteBtn);
+        }
+
+        Button closeBtn = new Button("Закрыть");
+        closeBtn.setStyle("-fx-background-color: #2E2E2E; -fx-text-fill: #CCCCCC; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;");
+        closeBtn.setOnAction(e -> stage.close());
+        buttons.getChildren().add(closeBtn);
+
+        content.getChildren().addAll(brand, name, meta, pyramid, buttons);
+
+        Scene scene = new Scene(content, 440, 380);
+        stage.setScene(scene);
+        stage.showAndWait();
+    }
+
+    private VBox createNoteRow(String title, List<String> notes) {
+        Label header = new Label(title);
+        header.setStyle("-fx-text-fill: #E0A96D; -fx-font-size: 12px; -fx-font-weight: bold;");
+
+        String text = (notes == null || notes.isEmpty()) ? "—" : String.join(", ", notes);
+        Label body = new Label(text);
+        body.setWrapText(true);
+        body.setStyle("-fx-text-fill: #EEEEEE; -fx-font-size: 13px;");
+
+        return new VBox(2, header, body);
     }
 
     private Fragrance copyWithStatus(Fragrance source, boolean owned) {

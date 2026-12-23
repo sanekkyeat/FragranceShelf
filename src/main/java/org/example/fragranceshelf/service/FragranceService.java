@@ -86,4 +86,11 @@ public class FragranceService {
                 .limit(limit)
                 .toList();
     }
+    public void removeFragrance(Fragrance fragrance) {
+        fragrances.remove(fragrance);
+    }
+
+    public void moveToShelf(Fragrance fragrance) {
+        fragrance.setOwned(true);
+    }
 }
