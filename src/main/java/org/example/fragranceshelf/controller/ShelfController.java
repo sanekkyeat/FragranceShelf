@@ -3,11 +3,11 @@ package org.example.fragranceshelf.controller;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.scene.Scene;
 import org.example.fragranceshelf.model.Fragrance;
 import org.example.fragranceshelf.service.FragranceService;
 
@@ -25,6 +25,7 @@ public class ShelfController {
     private final HBox searchBar = new HBox(10);
     private final TextField searchField = new TextField();
     private final Label resultInfo = new Label();
+    private final Button resetSimilarBtn = new Button("✕ Сбросить");
     private Tab currentTab = Tab.OWNED;
 
     public Parent createView() {
@@ -77,7 +78,24 @@ public class ShelfController {
 
         resultInfo.setStyle("-fx-text-fill: #888888; -fx-font-size: 12px;");
 
-        searchBar.getChildren().addAll(searchField, resultInfo);
+        resetSimilarBtn.setStyle(
+                "-fx-background-color: #3A1F1F;" +
+                        "-fx-text-fill: #FF7B7B;" +
+                        "-fx-font-size: 11px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 6;" +
+                        "-fx-padding: 5 10;" +
+                        "-fx-cursor: hand;"
+        );
+        resetSimilarBtn.setVisible(false);
+        resetSimilarBtn.setManaged(false);
+        resetSimilarBtn.setOnAction(e -> {
+            resetSimilarBtn.setVisible(false);
+            resetSimilarBtn.setManaged(false);
+            refreshCatalog();
+        });
+
+        searchBar.getChildren().addAll(searchField, resultInfo, resetSimilarBtn);
         searchBar.setAlignment(Pos.CENTER_LEFT);
         searchBar.setVisible(false);
         searchBar.setManaged(false);
@@ -115,6 +133,8 @@ public class ShelfController {
         searchBar.setManaged(true);
         searchField.clear();
         resultInfo.setText("Похожие на «" + target.getBrand() + " — " + target.getName() + "»: найдено " + similar.size());
+        resetSimilarBtn.setVisible(true);
+        resetSimilarBtn.setManaged(true);
 
         renderCards(similar, true);
     }
@@ -143,6 +163,8 @@ public class ShelfController {
     }
 
     private void refreshCatalog() {
+        resetSimilarBtn.setVisible(false);
+        resetSimilarBtn.setManaged(false);
         List<Fragrance> found = service.searchCatalog(searchField.getText(), 40);
         resultInfo.setText("Показано: " + found.size() + " из " + service.getCatalog().size());
         renderCards(found, true);
@@ -321,7 +343,7 @@ public class ShelfController {
 
         content.getChildren().addAll(brand, name, meta, pyramid, buttons);
 
-        Scene scene = new Scene(content, 440, 380);
+        Scene scene = new Scene(content, 480, 380);
         stage.setScene(scene);
         stage.showAndWait();
     }
