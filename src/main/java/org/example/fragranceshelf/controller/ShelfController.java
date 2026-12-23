@@ -1,9 +1,9 @@
-package org.example.fragranceshelf;
+package org.example.fragranceshelf.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 
-public class HelloController {
+public class ShelfController {
     @FXML
     private Label welcomeText;
 
