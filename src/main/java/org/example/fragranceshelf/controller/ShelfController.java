@@ -100,6 +100,25 @@ public class ShelfController {
         return root;
     }
 
+    private void showSimilarResults(Fragrance target) {
+        List<Fragrance> similar = service.findSimilar(target, 20);
+        currentTab = Tab.CATALOG;
+
+        String activeStyle = "-fx-background-color: #E0A96D; -fx-text-fill: #121212; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 16; -fx-cursor: hand;";
+        String inactiveStyle = "-fx-background-color: #2A2A2A; -fx-text-fill: #CCCCCC; -fx-background-radius: 8; -fx-padding: 8 16; -fx-cursor: hand;";
+
+        ownedBtn.setStyle(inactiveStyle);
+        wishlistBtn.setStyle(inactiveStyle);
+        catalogBtn.setStyle(activeStyle);
+
+        searchBar.setVisible(true);
+        searchBar.setManaged(true);
+        searchField.clear();
+        resultInfo.setText("Похожие на «" + target.getBrand() + " — " + target.getName() + "»: найдено " + similar.size());
+
+        renderCards(similar, true);
+    }
+
     private void switchTab(Tab tab) {
         currentTab = tab;
 
@@ -239,6 +258,21 @@ public class ShelfController {
 
         HBox buttons = new HBox(10);
         buttons.setAlignment(Pos.CENTER_RIGHT);
+
+        Button similarBtn = new Button("Найти похожие");
+        similarBtn.setStyle(
+                "-fx-background-color: #263238;" +
+                        "-fx-text-fill: #80CBC4;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-padding: 8 14;" +
+                        "-fx-cursor: hand;"
+        );
+        similarBtn.setOnAction(e -> {
+            stage.close();
+            showSimilarResults(f);
+        });
+        buttons.getChildren().add(similarBtn);
 
         if (isCatalogView) {
             Button toShelfBtn = new Button("+ На полку");

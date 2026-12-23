@@ -5,6 +5,10 @@ import org.example.fragranceshelf.util.CsvFragranceLoader;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class FragranceService {
     private final List<Fragrance> fragrances = new ArrayList<>();
@@ -92,5 +96,52 @@ public class FragranceService {
 
     public void moveToShelf(Fragrance fragrance) {
         fragrance.setOwned(true);
+    }
+    public List<Fragrance> findSimilar(Fragrance target, int limit) {
+        if (target == null) return List.of();
+
+        Set<String> targetAccords = target.getAccords().stream()
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
+
+        Set<String> targetNotes = new HashSet<>();
+        target.getTopNotes().forEach(n -> targetNotes.add(n.toLowerCase()));
+        target.getMiddleNotes().forEach(n -> targetNotes.add(n.toLowerCase()));
+        target.getBaseNotes().forEach(n -> targetNotes.add(n.toLowerCase()));
+
+        return catalog.stream()
+                // Исключаем сам этот же аромат
+                .filter(f -> !(f.getName().equalsIgnoreCase(target.getName())
+                        && f.getBrand().equalsIgnoreCase(target.getBrand())))
+                .map(f -> Map.entry(f, calculateSimilarityScore(f, targetAccords, targetNotes)))
+                .filter(entry -> entry.getValue() > 0)
+                .sorted((a, b) -> Double.compare(b.getValue(), a.getValue()))
+                .limit(limit)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    private double calculateSimilarityScore(Fragrance candidate, Set<String> targetAccords, Set<String> targetNotes) {
+        double score = 0.0;
+
+        // Аккорды дают наибольший вес (задают характер аромата)
+        for (String accord : candidate.getAccords()) {
+            if (targetAccords.contains(accord.toLowerCase())) {
+                score += 3.0;
+            }
+        }
+
+        // Ноты сердца и базы весят чуть больше верхних
+        for (String note : candidate.getTopNotes()) {
+            if (targetNotes.contains(note.toLowerCase())) score += 1.0;
+        }
+        for (String note : candidate.getMiddleNotes()) {
+            if (targetNotes.contains(note.toLowerCase())) score += 1.5;
+        }
+        for (String note : candidate.getBaseNotes()) {
+            if (targetNotes.contains(note.toLowerCase())) score += 1.5;
+        }
+
+        return score;
     }
 }
